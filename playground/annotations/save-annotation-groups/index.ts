@@ -56,10 +56,10 @@ async function restoreGroups(instance: Instance) {
   }
 }
 
-async function open(document: string | ArrayBuffer) {
+async function loadDocument(source: string | ArrayBuffer) {
   const instance = await window.NutrientViewer.load({
     ...baseOptions,
-    document,
+    document: source,
   });
   await restoreGroups(instance);
 
@@ -87,6 +87,7 @@ async function open(document: string | ArrayBuffer) {
     );
   }
 
+  let saving = false;
   instance.setToolbarItems((items) => [
     ...items,
     {
@@ -94,13 +95,16 @@ async function open(document: string | ArrayBuffer) {
       id: "save-and-reload",
       title: "Save and Reload",
       onPress: async () => {
+        // Ignore a second click while the first one is still saving.
+        if (saving) return;
+        saving = true;
         await storeGroupKeys(instance);
         const pdf = await instance.exportPDF();
         window.NutrientViewer.unload(instance);
-        open(pdf);
+        loadDocument(pdf);
       },
     },
   ]);
 }
 
-open(baseOptions.document);
+loadDocument(baseOptions.document);
