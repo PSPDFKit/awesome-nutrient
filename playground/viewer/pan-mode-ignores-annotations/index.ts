@@ -1,12 +1,12 @@
 import type { AnnotationsUnion } from "@nutrient-sdk/viewer";
 import { baseOptions } from "../../shared/base-options";
 
-// Keep annotations from moving while the pan tool is active.
+// Stop the pan tool from moving annotations.
 //
-// In pan mode you can still click an annotation to select it and then drag it,
-// so panning around the page can move annotations by accident. This example
-// makes every annotation read-only while the pan tool is on, and restores
-// your own editing rule when you switch to another tool.
+// With the pan (hand) tool on, you can still click an annotation and drag it,
+// so it's easy to move one by accident. This example makes annotations
+// read-only while the pan tool is on, so dragging always moves the page. Your
+// own editing rule comes back when you switch tools.
 
 // Your app's usual rule for which annotations can be edited.
 const isEditableAnnotation = (_annotation: AnnotationsUnion) => true;
