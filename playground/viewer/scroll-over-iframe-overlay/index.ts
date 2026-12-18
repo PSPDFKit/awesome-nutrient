@@ -1,16 +1,12 @@
 import { baseOptions } from "../../shared/base-options";
 
-// Keep the viewer scrolling when the pointer is over an iframe on the page.
+// Scroll the PDF over an embedded web page.
 //
-// An iframe in a custom overlay item gets the wheel events while the pointer is
-// over it, so the viewer never sees them. In per-spread scroll mode the page
-// doesn't turn. In continuous mode a scrollable iframe scrolls itself instead
-// of the document.
-//
-// A transparent shield covers the iframe. Wheel events over the shield reach
-// the viewer as usual. Clicking the shield hides it so the iframe can be used,
-// and the shield comes back when the pointer leaves the iframe. This works for
-// any iframe, including one from another origin, and needs no code inside it.
+// An iframe placed on a page with a custom overlay item takes the mouse wheel
+// while the pointer is over it, so the PDF stops scrolling there. A see-through
+// layer on top of the iframe passes the wheel back to the viewer. Click the
+// iframe to use it, and the layer comes back when the pointer leaves. It needs
+// no code inside the iframe.
 
 const PAGE_INDEX = 0;
 
