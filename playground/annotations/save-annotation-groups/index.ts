@@ -1,0 +1,105 @@
+import type { AnnotationsUnion, Instance } from "@nutrient-sdk/viewer";
+import { baseOptions } from "../../shared/base-options";
+
+// Keep annotation groups when the document is saved and opened again.
+//
+// Groups made with `instance.groupAnnotations()` live in the viewer only and
+// aren't written to the PDF. This example stores each annotation's group key in
+// its `customData` before export, and rebuilds the groups after loading.
+//
+// Click Save and Reload to export the PDF and open the exported copy. The two
+// rectangles still move together.
+
+// Call before you save or export.
+async function storeGroupKeys(instance: Instance) {
+  const groupKeyById = new Map<string, string>();
+  instance.getAnnotationsGroups()?.forEach((group) => {
+    for (const id of group.annotationsIds) {
+      groupKeyById.set(id, group.groupKey);
+    }
+  });
+
+  const updates: AnnotationsUnion[] = [];
+  for (let pageIndex = 0; pageIndex < instance.totalPageCount; pageIndex++) {
+    const annotations = await instance.getAnnotations(pageIndex);
+    annotations.forEach((annotation) => {
+      const wanted = groupKeyById.get(annotation.id) ?? null;
+      const { groupKey, ...rest } = annotation.customData ?? {};
+      if ((groupKey ?? null) === wanted) return;
+      updates.push(
+        annotation.set(
+          "customData",
+          wanted ? { ...rest, groupKey: wanted } : rest,
+        ),
+      );
+    });
+  }
+  if (updates.length > 0) await instance.update(updates);
+}
+
+// Call after the document loads.
+async function restoreGroups(instance: Instance) {
+  for (let pageIndex = 0; pageIndex < instance.totalPageCount; pageIndex++) {
+    const groups = new Map<string, string[]>();
+    const annotations = await instance.getAnnotations(pageIndex);
+    annotations.forEach((annotation) => {
+      const groupKey = annotation.customData?.groupKey;
+      if (typeof groupKey !== "string") return;
+      groups.set(groupKey, [...(groups.get(groupKey) ?? []), annotation.id]);
+    });
+    groups.forEach((ids) => {
+      if (ids.length > 1) {
+        instance.groupAnnotations(window.NutrientViewer.Immutable.List(ids));
+      }
+    });
+  }
+}
+
+async function open(document: string | ArrayBuffer) {
+  const instance = await window.NutrientViewer.load({
+    ...baseOptions,
+    document,
+  });
+  await restoreGroups(instance);
+
+  // First load: add two rectangles and group them.
+  if (!instance.getAnnotationsGroups()?.size) {
+    const rectangle = (left: number) =>
+      new window.NutrientViewer.Annotations.RectangleAnnotation({
+        pageIndex: 0,
+        boundingBox: new window.NutrientViewer.Geometry.Rect({
+          left,
+          top: 300,
+          width: 100,
+          height: 70,
+        }),
+        strokeColor: window.NutrientViewer.Color.RED,
+        fillColor: window.NutrientViewer.Color.WHITE,
+        strokeWidth: 3,
+      });
+    const created = (await instance.create([
+      rectangle(100),
+      rectangle(240),
+    ])) as AnnotationsUnion[];
+    instance.groupAnnotations(
+      window.NutrientViewer.Immutable.List(created.map(({ id }) => id)),
+    );
+  }
+
+  instance.setToolbarItems((items) => [
+    ...items,
+    {
+      type: "custom",
+      id: "save-and-reload",
+      title: "Save and Reload",
+      onPress: async () => {
+        await storeGroupKeys(instance);
+        const pdf = await instance.exportPDF();
+        window.NutrientViewer.unload(instance);
+        open(pdf);
+      },
+    },
+  ]);
+}
+
+open(baseOptions.document);
