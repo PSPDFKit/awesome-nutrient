@@ -1,17 +1,12 @@
 import type { Instance, Rect } from "@nutrient-sdk/viewer";
 import { baseOptions } from "../../shared/base-options";
 
-// Get the rectangle of every character on a page.
+// Outline the character under the mouse.
 //
-// There's no documented per-character text API, but a regular expression
-// search for "." limited to one page returns one result per character, each
-// with its rectangle. That's enough to build your own text selection or
-// reading highlights. Here, the character under the pointer on the current
-// page gets an outline.
-//
-// Known limit: when a hyphen ends a line, its entry has the next line's first
-// character as `char`. The rectangle is still the hyphen's. For exact text,
-// read the line from `instance.textLinesForPageIndex()`.
+// A regular expression search for "." on one page returns one result per
+// character, each with its rectangle on the page. This example outlines the
+// character under the mouse. The same list can drive your own text selection
+// or a read-along highlight.
 
 type PageCharacter = { char: string; rect: Rect };
 
