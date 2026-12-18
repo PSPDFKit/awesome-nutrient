@@ -74,19 +74,20 @@ function createWidthInput(
   value.textContent = `${input.value} pt`;
 
   input.addEventListener("input", () => {
-    const width = clamp(Number(input.value));
-    value.textContent = `${width} pt`;
-    if (!editsPreset && annotation) {
-      instance.update(annotation.set(property, width));
-    }
+    value.textContent = `${clamp(Number(input.value))} pt`;
   });
 
-  // An active tool builds its next annotation when it's switched on, so turn
-  // it off and on again to pick up the new width. This runs when the slider is
-  // released, so it doesn't interrupt the drag.
+  // Apply the width when the slider is released. Updating the annotation
+  // redraws this toolbar, which would cut a drag short.
   input.addEventListener("change", () => {
-    if (!editsPreset || !presetId) return;
     const width = clamp(Number(input.value));
+    if (!editsPreset) {
+      if (annotation) instance.update(annotation.set(property, width));
+      return;
+    }
+    if (!presetId) return;
+    // An active tool builds its next annotation when it's switched on, so
+    // turn it off and on again to pick up the new width.
     const activeMode = instance.viewState.interactionMode;
     instance.setAnnotationPresets((presets) => ({
       ...presets,
