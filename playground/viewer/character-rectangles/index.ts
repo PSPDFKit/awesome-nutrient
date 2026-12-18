@@ -1,0 +1,98 @@
+import type { Instance, Rect } from "@nutrient-sdk/viewer";
+import { baseOptions } from "../../shared/base-options";
+
+// Get the rectangle of every character on a page.
+//
+// There's no documented per-character text API, but a regular expression
+// search for "." limited to one page returns one result per character, each
+// with its rectangle. That's enough to build your own text selection or
+// reading highlights. Here, the character under the pointer on the current
+// page gets an outline.
+//
+// Known limit: when a hyphen ends a line, its entry has the next line's first
+// character as `char`. The rectangle is still the hyphen's. For exact text,
+// read the line from `instance.textLinesForPageIndex()`.
+
+type PageCharacter = { char: string; rect: Rect };
+
+async function pageCharacters(
+  instance: Instance,
+  pageIndex: number,
+): Promise<PageCharacter[]> {
+  const results = await instance.search(".", {
+    searchType: window.NutrientViewer.SearchType.REGEX,
+    startPageIndex: pageIndex,
+    endPageIndex: pageIndex,
+  });
+  return results
+    .map((result) => {
+      const start = result.locationInPreview ?? 0;
+      return {
+        char: result.previewText.slice(
+          start,
+          start + (result.lengthInPreview ?? 0),
+        ),
+        rect: result.rectsOnPage.first() as Rect,
+      };
+    })
+    .filter((character) => character.char.trim() !== "")
+    .toArray();
+}
+
+window.NutrientViewer.load({
+  ...baseOptions,
+}).then((instance) => {
+  // Search once per page and keep the result.
+  const cache = new Map<number, Promise<PageCharacter[]>>();
+  const charactersOn = (pageIndex: number) => {
+    if (!cache.has(pageIndex)) {
+      cache.set(pageIndex, pageCharacters(instance, pageIndex));
+    }
+    return cache.get(pageIndex) as Promise<PageCharacter[]>;
+  };
+
+  const outline = document.createElement("div");
+  outline.style.cssText =
+    "position:fixed;pointer-events:none;border:2px solid #4537de;" +
+    "background:rgba(69,55,222,.15);display:none;z-index:1000;";
+  const label = document.createElement("div");
+  label.style.cssText =
+    "position:absolute;top:100%;left:0;margin-top:2px;padding:1px 4px;" +
+    "background:#4537de;color:white;font:12px monospace;white-space:pre;";
+  outline.append(label);
+  document.body.append(outline);
+
+  instance.contentDocument.addEventListener("pointermove", async (event) => {
+    const { clientX, clientY } = event as PointerEvent;
+    const pageIndex = instance.viewState.currentPageIndex;
+    const point = instance.transformClientToPageSpace(
+      new window.NutrientViewer.Geometry.Point({ x: clientX, y: clientY }),
+      pageIndex,
+    );
+
+    const characters = await charactersOn(pageIndex);
+    const hit = characters.find(
+      ({ rect }) =>
+        point.x >= rect.left &&
+        point.x <= rect.left + rect.width &&
+        point.y >= rect.top &&
+        point.y <= rect.top + rect.height,
+    );
+    if (!hit) {
+      outline.style.display = "none";
+      return;
+    }
+
+    const onScreen = instance.transformPageToClientSpace(hit.rect, pageIndex);
+    outline.style.display = "block";
+    outline.style.left = `${onScreen.left}px`;
+    outline.style.top = `${onScreen.top}px`;
+    outline.style.width = `${onScreen.width}px`;
+    outline.style.height = `${onScreen.height}px`;
+    label.textContent = hit.char;
+  });
+
+  charactersOn(0).then((characters) => {
+    console.log(`Page 1 has ${characters.length} characters.`, characters);
+  });
+});
