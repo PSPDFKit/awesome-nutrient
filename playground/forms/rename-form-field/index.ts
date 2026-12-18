@@ -47,12 +47,14 @@ window.NutrientViewer.load({
   ...baseOptions,
 }).then((instance) => {
   const picker = document.createElement("select");
+  picker.style.maxWidth = "160px";
   const nameInput = document.createElement("input");
   nameInput.placeholder = "New name";
   nameInput.style.width = "120px";
   const button = document.createElement("button");
   button.textContent = "Rename";
   const status = document.createElement("span");
+  status.style.whiteSpace = "nowrap";
 
   const bar = document.createElement("div");
   bar.style.cssText =
@@ -82,9 +84,10 @@ window.NutrientViewer.load({
     }
   });
 
+  // Put the controls first so they stay in view when the toolbar is narrow.
   instance.setToolbarItems((items) => [
-    ...items,
     { type: "custom", id: "rename-form-field", node: bar },
+    ...items,
   ]);
   listFields();
 });
