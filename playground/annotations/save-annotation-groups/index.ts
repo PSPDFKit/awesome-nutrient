@@ -98,10 +98,15 @@ async function loadDocument(source: string | ArrayBuffer) {
         // Ignore a second click while the first one is still saving.
         if (saving) return;
         saving = true;
-        await storeGroupKeys(instance);
-        const pdf = await instance.exportPDF();
-        window.NutrientViewer.unload(instance);
-        loadDocument(pdf);
+        try {
+          await storeGroupKeys(instance);
+          const pdf = await instance.exportPDF();
+          window.NutrientViewer.unload(instance);
+          loadDocument(pdf);
+        } catch (error) {
+          console.error(error);
+          saving = false;
+        }
       },
     },
   ]);
