@@ -1,15 +1,15 @@
 import type { AnnotationsUnion } from "@nutrient-sdk/viewer";
 import { baseOptions } from "../../shared/base-options";
 
-// Attach a voice note to a note annotation and play it in the viewer.
+// Play a voice note from a note annotation.
 //
-// The audio clip is stored as a data URL in the annotation's `customData`, so
-// it travels with the annotation when you export or save it. A custom
-// renderer shows an audio player next to the note while it's selected.
+// The audio clip is saved as a data URL in the note's `customData`, so it stays
+// with the annotation when you export the PDF. Select the note and a small
+// player shows up next to it.
 //
-// In your app, set `customData.audio` from a recording, for example a
-// `MediaRecorder` blob read with `FileReader.readAsDataURL()`. This example
-// generates a short tone so it runs without any files.
+// In your app, fill `customData.audio` from a recording, for example a
+// `MediaRecorder` blob read with `FileReader.readAsDataURL()`. Long clips make
+// the PDF bigger. This example makes a short beep so it runs without any files.
 
 const selectedVoiceNoteIds = new Set<string>();
 
