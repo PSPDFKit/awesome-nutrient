@@ -58,8 +58,21 @@ window.NutrientViewer.load({
   document.body.append(outline);
 
   instance.contentDocument.addEventListener("pointermove", async (event) => {
+    // Find the page under the mouse. More than one page can be on screen.
+    const page = event
+      .composedPath()
+      .find(
+        (target) =>
+          target instanceof HTMLElement &&
+          target.matches(".PSPDFKit-Page[data-page-index]"),
+      ) as HTMLElement | undefined;
+    if (!page) {
+      outline.style.display = "none";
+      return;
+    }
+
     const { clientX, clientY } = event as PointerEvent;
-    const pageIndex = instance.viewState.currentPageIndex;
+    const pageIndex = Number(page.dataset.pageIndex);
     const point = instance.transformClientToPageSpace(
       new window.NutrientViewer.Geometry.Point({ x: clientX, y: clientY }),
       pageIndex,
