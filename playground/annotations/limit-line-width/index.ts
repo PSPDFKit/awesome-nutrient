@@ -149,6 +149,17 @@ window.NutrientViewer.load({
         (item) => item.type === "line-width",
       );
       if (index === -1) return defaultAnnotationToolbarItems;
+      // Leave other width sliders alone, like the eraser size and link borders.
+      const { Annotations } = window.NutrientViewer;
+      const { interactionMode } = instance.viewState;
+      // A selected drawing or shape, or one of the drawing tools from the list
+      // above.
+      const isDrawingOrShape =
+        annotation && annotation.pageIndex !== null
+          ? annotation instanceof Annotations.InkAnnotation ||
+            annotation instanceof Annotations.ShapeAnnotation
+          : !!interactionMode && interactionMode in PRESET_FOR_TOOL;
+      if (!isDrawingOrShape) return defaultAnnotationToolbarItems;
 
       const items: AnnotationToolbarItem[] = [...defaultAnnotationToolbarItems];
       items.splice(index, 1, {
