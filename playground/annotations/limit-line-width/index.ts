@@ -5,15 +5,14 @@ import type {
 } from "@nutrient-sdk/viewer";
 import { baseOptions } from "../../shared/base-options";
 
-// Limit the line width control to a range, here 1 to 10 pt.
+// Limit line thickness to 1 to 10 pt.
 //
-// The built-in line width slider in the annotation toolbar goes from 1 to 40
-// and can't be configured. This example replaces it with a range input that
-// has its own minimum and maximum, for ink annotations and shapes.
+// The thickness slider in the annotation toolbar goes from 1 to 40 pt. This
+// example swaps it for a slider with its own range, for ink drawings and
+// shapes. Change MIN_WIDTH and MAX_WIDTH to pick your own range.
 //
-// While a drawing tool is active, the input changes the tool's preset, so the
-// next annotation is drawn with that width. With an annotation selected, it
-// changes that annotation.
+// With a drawing tool on, the slider sets the width of what you draw next.
+// With an annotation selected, it changes that annotation.
 
 const MIN_WIDTH = 1;
 const MAX_WIDTH = 10;
