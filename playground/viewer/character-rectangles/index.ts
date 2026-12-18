@@ -14,6 +14,8 @@ async function pageCharacters(
   instance: Instance,
   pageIndex: number,
 ): Promise<PageCharacter[]> {
+  // A one-character search works in standalone mode. With Document Engine,
+  // searches need 3 characters unless you lower the limit on the server.
   const results = await instance.search(".", {
     searchType: window.NutrientViewer.SearchType.REGEX,
     startPageIndex: pageIndex,
