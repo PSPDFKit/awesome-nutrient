@@ -5,7 +5,8 @@ import { baseOptions } from "../../shared/base-options";
 //
 // The audio clip is saved as a data URL in the note's `customData`, so it stays
 // with the annotation when you export the PDF. Select the note and a small
-// player shows up next to it.
+// player shows up next to it. Only viewers running this code play it: it's
+// custom data, not a PDF sound annotation, so other PDF readers ignore it.
 //
 // In your app, fill `customData.audio` from a recording, for example a
 // `MediaRecorder` blob read with `FileReader.readAsDataURL()`. Recorders don't
