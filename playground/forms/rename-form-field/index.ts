@@ -9,6 +9,8 @@ import { baseOptions } from "../../shared/base-options";
 // A field and its widgets are linked by name, so `renameFormField()` renames
 // the field and every one of its widgets in one `instance.update()` call. That
 // covers radio groups too, which have one widget per button.
+//
+// Changing a form field needs the Form Creator component in your license.
 
 async function renameFormField(
   instance: Instance,
