@@ -19,7 +19,9 @@ const selectedVoiceNoteIds = new Set<string>();
 function isVoiceNote(annotation: AnnotationsUnion) {
   return (
     annotation instanceof window.NutrientViewer.Annotations.NoteAnnotation &&
-    typeof annotation.customData?.audio === "string"
+    typeof annotation.customData?.audio === "string" &&
+    // Only play clips stored in the note, not links a shared PDF points to.
+    annotation.customData.audio.startsWith("data:audio/")
   );
 }
 
