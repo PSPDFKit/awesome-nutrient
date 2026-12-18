@@ -20,6 +20,17 @@ const MAX_WIDTH = 10;
 const clamp = (value: number) =>
   Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(value)));
 
+// A tool switched on with `setViewState()` has no current preset, so use the
+// tool's default one.
+const PRESET_FOR_TOOL: Record<string, string> = {
+  INK: "ink",
+  SHAPE_LINE: "line",
+  SHAPE_RECTANGLE: "rectangle",
+  SHAPE_ELLIPSE: "ellipse",
+  SHAPE_POLYGON: "polygon",
+  SHAPE_POLYLINE: "polyline",
+};
+
 // Ink annotations store their width as `lineWidth`, shapes as `strokeWidth`.
 function widthProperty(annotation: AnnotationsUnion) {
   return annotation instanceof window.NutrientViewer.Annotations.InkAnnotation
@@ -32,13 +43,14 @@ function createWidthInput(
   annotation: AnnotationsUnion | null,
 ) {
   const property = annotation ? widthProperty(annotation) : "strokeWidth";
-  const presetId = instance.currentAnnotationPreset;
+  const { interactionMode } = instance.viewState;
+  const presetId =
+    instance.currentAnnotationPreset ??
+    (interactionMode ? PRESET_FOR_TOOL[interactionMode] : undefined);
   // A tool is active, or the toolbar is showing the tool's defaults.
   const editsPreset =
     !!presetId &&
-    (instance.viewState.interactionMode !== null ||
-      !annotation ||
-      annotation.pageIndex === null);
+    (interactionMode !== null || !annotation || annotation.pageIndex === null);
 
   const preset = presetId ? instance.annotationPresets[presetId] : undefined;
   const current = editsPreset
@@ -75,7 +87,7 @@ function createWidthInput(
   input.addEventListener("change", () => {
     if (!editsPreset || !presetId) return;
     const width = clamp(Number(input.value));
-    const { interactionMode } = instance.viewState;
+    const activeMode = instance.viewState.interactionMode;
     instance.setAnnotationPresets((presets) => ({
       ...presets,
       [presetId]: { ...presets[presetId], [property]: width },
@@ -85,7 +97,7 @@ function createWidthInput(
     );
     instance.setCurrentAnnotationPreset(presetId);
     instance.setViewState((viewState) =>
-      viewState.set("interactionMode", interactionMode),
+      viewState.set("interactionMode", activeMode),
     );
   });
 
