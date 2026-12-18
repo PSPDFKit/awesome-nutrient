@@ -8,8 +8,10 @@ import { baseOptions } from "../../shared/base-options";
 // player shows up next to it.
 //
 // In your app, fill `customData.audio` from a recording, for example a
-// `MediaRecorder` blob read with `FileReader.readAsDataURL()`. Long clips make
-// the PDF bigger. This example makes a short beep so it runs without any files.
+// `MediaRecorder` blob read with `FileReader.readAsDataURL()`. Recorders don't
+// use the same audio format in every browser, so test playback in the browsers
+// you support. Long clips make the PDF bigger. This example makes a short beep
+// so it runs without any files.
 
 const selectedVoiceNoteIds = new Set<string>();
 
