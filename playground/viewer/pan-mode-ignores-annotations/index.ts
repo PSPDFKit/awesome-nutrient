@@ -18,6 +18,8 @@ window.NutrientViewer.load({
 }).then((instance) => {
   const { PAN } = window.NutrientViewer.InteractionMode;
 
+  // This runs when the tool changes. If your app starts with the pan tool on,
+  // apply the same rule once after load too.
   instance.addEventListener("viewState.change", (viewState, previous) => {
     if (viewState.interactionMode === previous.interactionMode) return;
 
