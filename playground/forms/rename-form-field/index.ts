@@ -10,8 +10,7 @@ import { baseOptions } from "../../shared/base-options";
 // the field and every one of its widgets in one `instance.update()` call. That
 // covers radio groups too, which have one widget per button.
 //
-// Changing a form field needs the Form Creator component in your license. It
-// works in standalone mode, and with Document Engine when Instant is on.
+// Changing a form field needs the Form Creator component in your license.
 
 async function renameFormField(
   instance: Instance,
@@ -54,6 +53,8 @@ window.NutrientViewer.load({
   const nameInput = document.createElement("input");
   nameInput.placeholder = "New name";
   nameInput.style.width = "120px";
+  // The viewer catches some keys, like Space, so keep typing inside this box.
+  nameInput.addEventListener("keydown", (event) => event.stopPropagation());
   const button = document.createElement("button");
   button.textContent = "Rename";
   const status = document.createElement("span");
@@ -75,7 +76,7 @@ window.NutrientViewer.load({
   button.addEventListener("click", async () => {
     const currentName = picker.value;
     const newName = nameInput.value.trim();
-    if (!currentName || !newName) return;
+    if (!currentName || !newName || newName === currentName) return;
 
     try {
       await renameFormField(instance, currentName, newName);
