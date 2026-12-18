@@ -77,10 +77,10 @@ window.NutrientViewer.load({
   );
 });
 
-// A 0.4 second, 660 Hz tone as a WAV data URL.
+// A 2 second, 660 Hz tone as a WAV data URL.
 function createToneDataUrl() {
   const sampleRate = 8000;
-  const samples = Math.floor(0.4 * sampleRate);
+  const samples = 2 * sampleRate;
   const view = new DataView(new ArrayBuffer(44 + samples * 2));
   const writeText = (offset: number, text: string) => {
     for (let i = 0; i < text.length; i++) {
