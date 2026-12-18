@@ -12,6 +12,8 @@ const PAGE_INDEX = 0;
 
 window.NutrientViewer.load({
   ...baseOptions,
+  // Page-by-page mode makes it easy to see: the wheel turns the page. It
+  // works the same in continuous scrolling.
   initialViewState: new window.NutrientViewer.ViewState({
     scrollMode: window.NutrientViewer.ScrollMode.PER_SPREAD,
   }),
