@@ -57,6 +57,15 @@ window.NutrientViewer.load({
   outline.append(label);
   document.body.append(outline);
 
+  // The outline doesn't follow the page, so hide it while scrolling.
+  instance.contentDocument.addEventListener(
+    "scroll",
+    () => {
+      outline.style.display = "none";
+    },
+    true,
+  );
+
   instance.contentDocument.addEventListener("pointermove", async (event) => {
     // Find the page under the mouse. More than one page can be on screen.
     const page = event
