@@ -1,13 +1,14 @@
 import type { AnnotationsUnion, Instance } from "@nutrient-sdk/viewer";
 import { baseOptions } from "../../shared/base-options";
 
-// Keep annotation groups when the document is saved and opened again.
+// Keep annotation groups after saving.
 //
-// Groups made with `instance.groupAnnotations()` live in the viewer only and
-// aren't written to the PDF. This example stores each annotation's group key in
-// its `customData` before export, and rebuilds the groups after loading.
+// Groups made with `instance.groupAnnotations()` aren't saved in the PDF, so
+// they're gone after you export it and open it again. Before export, this
+// example writes each annotation's group key into its `customData`. After
+// loading, it groups the annotations again.
 //
-// Click Save and Reload to export the PDF and open the exported copy. The two
+// Click Save and Reload to export the PDF and open the copy. The two
 // rectangles still move together.
 
 // Call before you save or export.
