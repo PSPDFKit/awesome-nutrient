@@ -8,10 +8,10 @@ import { baseOptions } from "../../shared/base-options";
 // Cap line thickness at 10 pt.
 //
 // The thickness slider in the annotation toolbar goes from 1 to 40 pt. This
-// example swaps it for a slider with its own range, for drawings, highlights
-// and shapes, and brings every default preset into that range (the
-// highlighter starts at 30 pt). Change MIN_WIDTH and MAX_WIDTH to pick your
-// own range.
+// example swaps it for a slider with its own range, for drawings, highlighter
+// strokes and shapes, and brings their default presets into that range (the
+// highlighter starts at 30 pt). Signatures keep their own width. Change
+// MIN_WIDTH and MAX_WIDTH to pick your own range.
 //
 // With a drawing tool on, the slider sets the width of what you draw next.
 // With an annotation selected, it changes that annotation. Annotations that
@@ -130,6 +130,7 @@ window.NutrientViewer.load({
   instance.setAnnotationPresets((presets) => {
     const limited = { ...presets };
     for (const [id, preset] of Object.entries(presets)) {
+      if (id.endsWith("signature")) continue;
       if (typeof preset.lineWidth === "number") {
         limited[id] = { ...limited[id], lineWidth: clamp(preset.lineWidth) };
       }
