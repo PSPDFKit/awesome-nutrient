@@ -5,14 +5,17 @@ import type {
 } from "@nutrient-sdk/viewer";
 import { baseOptions } from "../../shared/base-options";
 
-// Limit line thickness to 1 to 10 pt.
+// Cap line thickness at 10 pt.
 //
 // The thickness slider in the annotation toolbar goes from 1 to 40 pt. This
-// example swaps it for a slider with its own range, for ink drawings and
-// shapes. Change MIN_WIDTH and MAX_WIDTH to pick your own range.
+// example swaps it for a slider with its own range, for drawings, highlights
+// and shapes, and brings every default preset into that range (the
+// highlighter starts at 30 pt). Change MIN_WIDTH and MAX_WIDTH to pick your
+// own range.
 //
 // With a drawing tool on, the slider sets the width of what you draw next.
-// With an annotation selected, it changes that annotation.
+// With an annotation selected, it changes that annotation. Annotations that
+// are already in the document keep their width until you change it.
 
 const MIN_WIDTH = 1;
 const MAX_WIDTH = 10;
@@ -38,6 +41,18 @@ function widthProperty(annotation: AnnotationsUnion) {
     : "strokeWidth";
 }
 
+// Not every annotation type has a width, so read and set it by name.
+type WithWidth = {
+  get(key: string): unknown;
+  set(key: string, value: number): AnnotationsUnion;
+};
+const readWidth = (annotation: AnnotationsUnion) =>
+  (annotation as unknown as WithWidth).get(widthProperty(annotation)) as
+    | number
+    | undefined;
+const withWidth = (annotation: AnnotationsUnion, width: number) =>
+  (annotation as unknown as WithWidth).set(widthProperty(annotation), width);
+
 function createWidthInput(
   instance: Instance,
   annotation: AnnotationsUnion | null,
@@ -55,7 +70,9 @@ function createWidthInput(
   const preset = presetId ? instance.annotationPresets[presetId] : undefined;
   const current = editsPreset
     ? (preset?.[property] as number | undefined)
-    : (annotation?.get(property) as number | undefined);
+    : annotation
+      ? readWidth(annotation)
+      : undefined;
 
   const label = document.createElement("label");
   label.style.cssText =
@@ -82,7 +99,7 @@ function createWidthInput(
   input.addEventListener("change", () => {
     const width = clamp(Number(input.value));
     if (!editsPreset) {
-      if (annotation) instance.update(annotation.set(property, width));
+      if (annotation) instance.update(withWidth(annotation, width));
       return;
     }
     if (!presetId) return;
@@ -109,6 +126,23 @@ function createWidthInput(
 window.NutrientViewer.load({
   ...baseOptions,
 }).then((instance) => {
+  // Bring the default presets into range.
+  instance.setAnnotationPresets((presets) => {
+    const limited = { ...presets };
+    for (const [id, preset] of Object.entries(presets)) {
+      if (typeof preset.lineWidth === "number") {
+        limited[id] = { ...limited[id], lineWidth: clamp(preset.lineWidth) };
+      }
+      if (typeof preset.strokeWidth === "number") {
+        limited[id] = {
+          ...limited[id],
+          strokeWidth: clamp(preset.strokeWidth),
+        };
+      }
+    }
+    return limited;
+  });
+
   instance.setAnnotationToolbarItems(
     (annotation, { defaultAnnotationToolbarItems }) => {
       const index = defaultAnnotationToolbarItems.findIndex(
