@@ -31,8 +31,10 @@ function renderVoiceNote({ annotation }: { annotation: AnnotationsUnion }) {
   }
 
   const player = document.createElement("div");
+  // Line the player's bottom up with the note's bottom, so the note popup,
+  // which usually opens just below the note on selection, doesn't cover it.
   player.style.cssText =
-    "position:absolute;left:36px;top:-8px;width:260px;padding:8px;" +
+    "position:absolute;left:36px;bottom:0;width:260px;padding:8px;" +
     "border-radius:8px;background:#1f2328;color:white;" +
     "font:600 12px system-ui,sans-serif;pointer-events:auto;";
   player.textContent = String(annotation.customData?.title ?? "Voice note");
