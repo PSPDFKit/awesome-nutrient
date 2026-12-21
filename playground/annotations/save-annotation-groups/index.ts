@@ -8,10 +8,18 @@ import { baseOptions } from "../../shared/base-options";
 // example writes each annotation's group key into its `customData`. After
 // loading, it groups the annotations again.
 //
+// `groupAnnotations()` makes a new group key every time, so after each reload
+// the stored keys no longer match. The next save then rewrites `customData` on
+// every grouped annotation, even if nothing changed. With a server, that save
+// would send all of them again.
+//
 // Click Save and Reload to export the PDF and open the copy. The two
 // rectangles still move together.
 
-// Call before you save or export.
+// Call before you save or export. This only works when your app decides when to
+// save, like the export here. With auto-save to a server (for example, Document
+// Engine), there's no event when a group changes, so there's no good moment to
+// call this, and group changes since the last call aren't stored.
 async function storeGroupKeys(instance: Instance) {
   const groupKeyById = new Map<string, string>();
   instance.getAnnotationsGroups()?.forEach((group) => {
@@ -102,7 +110,7 @@ async function loadDocument(source: string | ArrayBuffer) {
           await storeGroupKeys(instance);
           const pdf = await instance.exportPDF();
           window.NutrientViewer.unload(instance);
-          loadDocument(pdf);
+          await loadDocument(pdf);
         } catch (error) {
           console.error(error);
           saving = false;
