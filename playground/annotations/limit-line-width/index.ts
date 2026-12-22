@@ -8,23 +8,24 @@ import { baseOptions } from "../../shared/base-options";
 // Cap line thickness at 10 pt.
 //
 // The thickness slider in the annotation toolbar goes from 1 to 40 pt. This
-// example swaps it for a slider with its own range, for drawings, highlighter
-// strokes and shapes, and brings their default presets into that range (the
-// highlighter starts at 30 pt). Signatures keep their own width. Change
-// MIN_WIDTH and MAX_WIDTH to pick your own range.
+// example swaps it for minus and plus buttons with their own range, for
+// drawings, highlighter strokes and shapes, and brings their default presets
+// into that range (the highlighter starts at 30 pt). Signatures keep the
+// built-in slider. Change MIN_WIDTH and MAX_WIDTH to pick your own range.
 //
-// With a drawing tool on, the slider sets the width of what you draw next.
-// With an annotation selected, it changes that annotation. Annotations that
-// are already in the document keep their width until you change it.
+// With a drawing tool on, the buttons set the width of what you draw next.
+// With an annotation selected, they change that annotation. Annotations that
+// are already in the document keep their width until you change it. If one is
+// thicker than the maximum, the first press of minus brings it down to it.
 
 const MIN_WIDTH = 1;
 const MAX_WIDTH = 10;
 
 const clamp = (value: number) =>
-  Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(value)));
+  Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, value));
 
-// A tool switched on with `setViewState()` has no current preset, so use the
-// tool's default one.
+// A tool switched on with `setViewState()` has no current preset. It starts at
+// the SDK's own 5 pt, and the buttons then set the tool's default preset.
 const PRESET_FOR_TOOL: Record<string, string> = {
   INK: "ink",
   SHAPE_LINE: "line",
@@ -53,74 +54,88 @@ const readWidth = (annotation: AnnotationsUnion) =>
 const withWidth = (annotation: AnnotationsUnion, width: number) =>
   (annotation as unknown as WithWidth).set(widthProperty(annotation), width);
 
-function createWidthInput(
+// Greyed out at the end of the range.
+const icon = (path: string, enabled: boolean) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" opacity="${enabled ? 1 : 0.35}"><path d="${path}"/></svg>`;
+
+function createWidthItems(
   instance: Instance,
-  annotation: AnnotationsUnion | null,
-) {
-  const property = annotation ? widthProperty(annotation) : "strokeWidth";
+  annotation: AnnotationsUnion,
+): AnnotationToolbarItem[] {
+  const property = widthProperty(annotation);
   const { interactionMode } = instance.viewState;
   const presetId =
     instance.currentAnnotationPreset ??
     (interactionMode ? PRESET_FOR_TOOL[interactionMode] : undefined);
   // A tool is active, or the toolbar is showing the tool's defaults.
   const editsPreset =
-    !!presetId &&
-    (interactionMode !== null || !annotation || annotation.pageIndex === null);
+    !!presetId && (interactionMode !== null || annotation.pageIndex === null);
 
-  const preset = presetId ? instance.annotationPresets[presetId] : undefined;
-  const current = editsPreset
-    ? (preset?.[property] as number | undefined)
-    : annotation
-      ? readWidth(annotation)
-      : undefined;
+  // With a tool active, this is the annotation you're about to draw.
+  let current = readWidth(annotation) ?? MIN_WIDTH;
+  const canThin = current > MIN_WIDTH;
+  const canThicken = current < MAX_WIDTH;
 
-  const label = document.createElement("label");
-  label.style.cssText =
-    "display:flex;align-items:center;gap:6px;padding:0 8px;font:12px system-ui,sans-serif;";
-  label.title = `Line width (${MIN_WIDTH} to ${MAX_WIDTH} pt)`;
-
-  const input = document.createElement("input");
-  input.type = "range";
-  input.min = String(MIN_WIDTH);
-  input.max = String(MAX_WIDTH);
-  input.step = "1";
-  input.value = String(clamp(current ?? MIN_WIDTH));
-  input.style.width = "100px";
-
-  const value = document.createElement("span");
-  value.textContent = `${input.value} pt`;
-
-  input.addEventListener("input", () => {
-    value.textContent = `${clamp(Number(input.value))} pt`;
-  });
-
-  // Apply the width when the slider is released. Updating the annotation
-  // redraws this toolbar, which would cut a drag short.
-  input.addEventListener("change", () => {
-    const width = clamp(Number(input.value));
+  const changeWidth = (step: number, buttonClass: string) => {
+    // At the end of the range, or already past it, there's nothing to do.
+    if (step < 0 ? current <= MIN_WIDTH : current >= MAX_WIDTH) return;
+    // A width outside the range goes to the nearest end first. Keep track of it
+    // here too, for quick presses before the toolbar redraws.
+    current =
+      clamp(current) === current ? clamp(current + step) : clamp(current);
+    const width = current;
     if (!editsPreset) {
-      if (annotation) instance.update(withWidth(annotation, width));
-      return;
+      instance.update(withWidth(annotation, width));
+    } else if (presetId) {
+      // An active tool builds its next annotation when it's switched on, so
+      // turn it off and on again to pick up the new width.
+      const activeMode = instance.viewState.interactionMode;
+      instance.setAnnotationPresets((presets) => ({
+        ...presets,
+        [presetId]: { ...presets[presetId], [property]: width },
+      }));
+      instance.setViewState((viewState) =>
+        viewState.set("interactionMode", null),
+      );
+      instance.setCurrentAnnotationPreset(presetId);
+      instance.setViewState((viewState) =>
+        viewState.set("interactionMode", activeMode),
+      );
     }
-    if (!presetId) return;
-    // An active tool builds its next annotation when it's switched on, so
-    // turn it off and on again to pick up the new width.
-    const activeMode = instance.viewState.interactionMode;
-    instance.setAnnotationPresets((presets) => ({
-      ...presets,
-      [presetId]: { ...presets[presetId], [property]: width },
-    }));
-    instance.setViewState((viewState) =>
-      viewState.set("interactionMode", null),
-    );
-    instance.setCurrentAnnotationPreset(presetId);
-    instance.setViewState((viewState) =>
-      viewState.set("interactionMode", activeMode),
-    );
-  });
+    // A click doesn't always focus the button, and switching the tool on moves
+    // focus to the page. Focus the button, so Enter repeats the last press.
+    requestAnimationFrame(() => {
+      instance.contentDocument
+        .querySelector<HTMLElement>(`.${buttonClass}`)
+        ?.focus();
+    });
+  };
 
-  label.append(input, value);
-  return label;
+  // Show the real width, even when it's outside the range.
+  const label = document.createElement("span");
+  label.style.cssText =
+    "padding:0 4px;font:12px system-ui,sans-serif;color:var(--bui-color-text-primary);";
+  label.textContent = `${Number(current.toFixed(2))} pt`;
+
+  return [
+    {
+      type: "custom",
+      id: "thinner-line",
+      className: "thinner-line",
+      title: "Thinner line",
+      icon: icon("M5 12h14", canThin),
+      onPress: () => changeWidth(-1, "thinner-line"),
+    },
+    { type: "custom", id: "line-width-label", node: label },
+    {
+      type: "custom",
+      id: "thicker-line",
+      className: "thicker-line",
+      title: "Thicker line",
+      icon: icon("M5 12h14M12 5v14", canThicken),
+      onPress: () => changeWidth(1, "thicker-line"),
+    },
+  ];
 }
 
 window.NutrientViewer.load({
@@ -149,25 +164,23 @@ window.NutrientViewer.load({
       const index = defaultAnnotationToolbarItems.findIndex(
         (item) => item.type === "line-width",
       );
-      if (index === -1) return defaultAnnotationToolbarItems;
-      // Leave other width sliders alone, like the eraser size and link borders.
+      if (!annotation || index === -1) return defaultAnnotationToolbarItems;
+      // Leave other width sliders alone, like the eraser size, link borders and
+      // signatures.
       const { Annotations } = window.NutrientViewer;
       const { interactionMode } = instance.viewState;
       // A selected drawing or shape, or one of the drawing tools from the list
       // above.
       const isDrawingOrShape =
-        annotation && annotation.pageIndex !== null
-          ? annotation instanceof Annotations.InkAnnotation ||
+        annotation.pageIndex !== null
+          ? (annotation instanceof Annotations.InkAnnotation &&
+              !annotation.isSignature) ||
             annotation instanceof Annotations.ShapeAnnotation
           : !!interactionMode && interactionMode in PRESET_FOR_TOOL;
       if (!isDrawingOrShape) return defaultAnnotationToolbarItems;
 
       const items: AnnotationToolbarItem[] = [...defaultAnnotationToolbarItems];
-      items.splice(index, 1, {
-        type: "custom",
-        id: "limited-line-width",
-        node: createWidthInput(instance, annotation),
-      });
+      items.splice(index, 1, ...createWidthItems(instance, annotation));
       return items;
     },
   );
