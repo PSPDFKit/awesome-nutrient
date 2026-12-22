@@ -50,7 +50,7 @@ window.NutrientViewer.load({
 
   const outline = document.createElement("div");
   outline.style.cssText =
-    "position:fixed;pointer-events:none;border:2px solid #4537de;" +
+    "position:fixed;pointer-events:none;outline:2px solid #4537de;" +
     "background:rgba(69,55,222,.15);display:none;z-index:1000;";
   const label = document.createElement("div");
   label.style.cssText =
@@ -59,14 +59,18 @@ window.NutrientViewer.load({
   outline.append(label);
   document.body.append(outline);
 
-  // The outline doesn't follow the page, so hide it while scrolling.
-  instance.contentDocument.addEventListener(
-    "scroll",
-    () => {
-      outline.style.display = "none";
-    },
-    true,
-  );
+  // Goes up on every move and every hide, so a slow search can tell that its
+  // result is out of date.
+  let moves = 0;
+  const hideOutline = () => {
+    moves++;
+    outline.style.display = "none";
+  };
+
+  // The outline doesn't follow the page, so hide it while scrolling. Hide it
+  // when the mouse leaves the viewer too.
+  instance.contentDocument.addEventListener("scroll", hideOutline, true);
+  instance.contentDocument.addEventListener("pointerout", hideOutline);
 
   instance.contentDocument.addEventListener("pointermove", async (event) => {
     // Find the page under the mouse. More than one page can be on screen.
@@ -78,10 +82,11 @@ window.NutrientViewer.load({
           target.matches(".PSPDFKit-Page[data-page-index]"),
       ) as HTMLElement | undefined;
     if (!page) {
-      outline.style.display = "none";
+      hideOutline();
       return;
     }
 
+    const move = ++moves;
     const { clientX, clientY } = event as PointerEvent;
     const pageIndex = Number(page.dataset.pageIndex);
     const point = instance.transformClientToPageSpace(
@@ -90,6 +95,9 @@ window.NutrientViewer.load({
     );
 
     const characters = await charactersOn(pageIndex);
+    // The first search on a page can take a while. Stop if the mouse has moved.
+    if (move !== moves) return;
+
     const hit = characters.find(
       ({ rect }) =>
         point.x >= rect.left &&
@@ -98,7 +106,7 @@ window.NutrientViewer.load({
         point.y <= rect.top + rect.height,
     );
     if (!hit) {
-      outline.style.display = "none";
+      hideOutline();
       return;
     }
 
