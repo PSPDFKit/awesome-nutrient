@@ -5,11 +5,13 @@ import { baseOptions } from "../../shared/base-options";
 //
 // With the pan (hand) tool on, you can still click an annotation and drag it,
 // so it's easy to move one by accident. This example makes annotations
-// read-only while the pan tool is on, so dragging always moves the page. Form
-// fields stay fillable, and your own editing rule comes back when you switch
-// tools.
+// read-only while the pan tool is on, so dragging moves the page instead. Form
+// fields stay fillable, but comment markers can't be clicked. Your own editing
+// rule comes back when you switch tools.
 
 // Your app's usual rule for which annotations can be edited.
+// This overrides the viewer's `readOnly` setting, so return false here for
+// anything that should stay locked.
 const isEditableAnnotation = (_annotation: AnnotationsUnion) => true;
 
 window.NutrientViewer.load({
@@ -18,8 +20,6 @@ window.NutrientViewer.load({
 }).then((instance) => {
   const { PAN } = window.NutrientViewer.InteractionMode;
 
-  // This runs when the tool changes. If your app starts with the pan tool on,
-  // apply the same rule once after load too.
   instance.addEventListener("viewState.change", (viewState, previous) => {
     if (viewState.interactionMode === previous.interactionMode) return;
 
